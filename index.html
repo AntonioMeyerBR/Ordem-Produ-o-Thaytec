@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Thaytec — Controle de Produção</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" />
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg-primary: #ffffff;
+  --bg-secondary: #f5f5f3;
+  --bg-tertiary: #eeede9;
+  --text-primary: #1a1a18;
+  --text-secondary: #6b6b67;
+  --border-light: rgba(0,0,0,0.10);
+  --border-medium: rgba(0,0,0,0.18);
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --accent: #1D9E75;
+  --accent-dark: #0F6E56;
+  --col-w: 185px;
+  --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-primary: #1e1e1c;
+    --bg-secondary: #282825;
+    --bg-tertiary: #323230;
+    --text-primary: #f0f0ec;
+    --text-secondary: #9a9a94;
+    --border-light: rgba(255,255,255,0.08);
+    --border-medium: rgba(255,255,255,0.15);
+  }
+}
+
+body {
+  font-family: var(--font);
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  min-height: 100vh;
+}
+
+/* ── Layout ── */
+.app { display: flex; flex-direction: column; min-height: 100vh; }
+
+.topbar {
+  background: var(--bg-primary);
+  border-bottom: 0.5px solid var(--border-light);
+  padding: 0 1.5rem;
+  display: flex; align-items: center; justify-content: space-between;
+  height: 56px; position: sticky; top: 0; z-index: 50;
+}
+.logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+.logo-mark {
+  width: 34px; height: 34px; border-radius: var(--radius-md);
+  background: var(--accent); display: flex; align-items: center;
+  justify-content: center; font-weight: 700; font-size: 13px; color: #fff; letter-spacing: 0.5px;
+}
+.logo-name { font-size: 16px; font-weight: 600; color: var(--text-primary); letter-spacing: -0.3px; }
+.logo-sub { font-size: 11px; color: var(--text-secondary); margin-top: 1px; }
+
+.topbar-right { display: flex; align-items: center; gap: 8px; }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px; border-radius: var(--radius-md);
+  border: 0.5px solid var(--border-medium);
+  background: var(--bg-primary); color: var(--text-primary);
+  font-size: 13px; font-weight: 500; cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+  font-family: var(--font);
+}
+.btn:hover { background: var(--bg-secondary); }
+.btn-primary {
+  background: var(--accent); color: #fff; border-color: var(--accent);
+}
+.btn-primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+
+.main { flex: 1; padding: 1.25rem 1.5rem; }
+
+.view-tabs {
+  display: flex; gap: 4px; margin-bottom: 1.25rem;
+}
+.tab {
+  padding: 5px 14px; border-radius: var(--radius-md);
+  border: 0.5px solid var(--border-light);
+  font-size: 12px; cursor: pointer; color: var(--text-secondary);
+  background: transparent; font-family: var(--font);
+  transition: all 0.15s;
+}
+.tab.active {
+  background: var(--bg-primary);
+  border-color: var(--border-medium);
+  color: var(--text-primary); font-weight: 600;
+}
+
+/* ── Kanban ── */
+.board-scroll { overflow-x: auto; padding-bottom: 1rem; }
+.board { display: flex; gap: 10px; min-width: max-content; }
+
+.col {
+  width: var(--col-w); flex-shrink: 0;
+  background: var(--bg-secondary);
+  border-radius: var(--radius-lg);
+  border: 0.5px solid var(--border-light);
+  overflow: hidden;
+  display: flex; flex-direction: column;
+}
+.col-header {
+  padding: 10px 12px; display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 0.5px solid var(--border-light);
+}
+.col-title { font-size: 11px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.6px; }
+.col-count {
+  font-size: 11px; font-weight: 600; padding: 2px 7px;
+  border-radius: 10px; background: var(--bg-primary);
+  border: 0.5px solid var(--border-light); color: var(--text-secondary);
+}
+.col-body { padding: 8px; display: flex; flex-direction: column; gap: 7px; flex: 1; min-height: 80px; }
+.empty-col { color: var(--text-secondary); font-size: 12px; text-align: center; padding: 20px 8px; }
+
+/* ── Card ── */
+.card {
+  background: var(--bg-primary);
+  border: 0.5px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 10px 12px; cursor: pointer;
+  transition: border-color 0.15s, transform 0.1s, box-shadow 0.15s;
+}
+.card:hover { border-color: var(--border-medium); transform: translateY(-1px); box-shadow: 0 2px 8px rgba(0,0,0,0.07); }
+.card.overdue { border-left: 3px solid #E24B4A; }
+.card.today   { border-left: 3px solid #EF9F27; }
+
+.card-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 5px; }
+.card-num { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.card-event { font-size: 11px; color: var(--text-secondary); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 130px; }
+.urgency-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 4px; }
+.card-prazo { font-size: 11px; color: var(--text-secondary); margin-bottom: 6px; display: flex; align-items: center; gap: 4px; }
+.card-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.setor-badge { font-size: 10px; padding: 2px 6px; border-radius: 8px; font-weight: 600; }
+.s-costura   { background: #E1F5EE; color: #085041; }
+.s-laser     { background: #E6F1FB; color: #0C447C; }
+.s-serigrafia{ background: #FBEAF0; color: #72243E; }
+
+@media (prefers-color-scheme: dark) {
+  .s-costura   { background: #085041; color: #9FE1CB; }
+  .s-laser     { background: #0C447C; color: #B5D4F4; }
+  .s-serigrafia{ background: #4B1528; color: #F4C0D1; }
+}
+
+.card-progress { margin-top: 8px; height: 3px; background: var(--border-light); border-radius: 2px; overflow: hidden; }
+.card-progress-bar { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.3s; }
+
+/* ── Lista ── */
+.lista-card {
+  background: var(--bg-primary); border: 0.5px solid var(--border-light);
+  border-radius: var(--radius-md); padding: 12px 16px; margin-bottom: 8px;
+  cursor: pointer; transition: border-color 0.15s;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.lista-card:hover { border-color: var(--border-medium); }
+.lista-card.overdue { border-left: 3px solid #E24B4A; }
+.lista-card.today   { border-left: 3px solid #EF9F27; }
+
+/* ── Modais ── */
+.modal-bg {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.5); z-index: 200;
+  align-items: flex-start; justify-content: center;
+  padding: 2rem 1rem; overflow-y: auto;
+}
+.modal-bg.open { display: flex; }
+
+.modal {
+  background: var(--bg-primary);
+  border: 0.5px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  width: 100%; max-width: 640px;
+  padding: 1.5rem; position: relative;
+  margin: auto;
+}
+.modal-close {
+  position: absolute; top: 14px; right: 14px;
+  background: none; border: none; font-size: 22px; cursor: pointer;
+  color: var(--text-secondary); line-height: 1; padding: 2px 6px;
+  border-radius: var(--radius-sm); transition: color 0.15s, background 0.15s;
+}
+.modal-close:hover { color: var(--text-primary); background: var(--bg-secondary); }
+.modal-title { font-size: 18px; font-weight: 600; margin-bottom: 1.25rem; padding-right: 2.5rem; }
+
+/* ── Formulário ── */
+.form-section { margin-bottom: 1.25rem; }
+.form-section-title {
+  font-size: 11px; font-weight: 600; color: var(--text-secondary);
+  text-transform: uppercase; letter-spacing: 0.6px;
+  margin-bottom: 10px; padding-bottom: 6px;
+  border-bottom: 0.5px solid var(--border-light);
+}
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 10px; }
+.form-row.full { grid-template-columns: 1fr; }
+.form-group { display: flex; flex-direction: column; gap: 4px; }
+.form-label { font-size: 12px; color: var(--text-secondary); font-weight: 500; }
+.form-group input,
+.form-group select,
+.form-group textarea {
+  font-size: 13px; padding: 7px 10px;
+  border: 0.5px solid var(--border-medium);
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-family: var(--font);
+  transition: border-color 0.15s, box-shadow 0.15s;
+  width: 100%;
+}
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  outline: none; border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(29,158,117,0.15);
+}
+.form-group textarea { resize: vertical; min-height: 60px; }
+
+.item-row {
+  background: var(--bg-secondary);
+  border: 0.5px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 12px; margin-bottom: 8px;
+}
+.item-row-header {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;
+}
+.item-num { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+.btn-rm {
+  background: none; border: none; cursor: pointer; color: var(--text-secondary);
+  font-size: 18px; line-height: 1; padding: 2px 6px; border-radius: var(--radius-sm);
+  transition: color 0.15s, background 0.15s; font-family: var(--font);
+}
+.btn-rm:hover { color: #E24B4A; background: #FCEBEB; }
+
+.btn-add-item {
+  width: 100%; padding: 8px; border: 0.5px dashed var(--border-medium);
+  border-radius: var(--radius-md); background: none;
+  font-size: 12px; color: var(--text-secondary); cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  transition: border-color 0.15s, color 0.15s; font-family: var(--font);
+}
+.btn-add-item:hover { border-color: var(--accent); color: var(--accent); }
+
+.modal-footer {
+  display: flex; justify-content: flex-end; gap: 8px;
+  margin-top: 1.25rem; padding-top: 1rem;
+  border-top: 0.5px solid var(--border-light);
+}
+
+/* ── Detalhe do Pedido ── */
+.modal-detail .modal { max-width: 720px; }
+
+.detail-header { margin-bottom: 1.25rem; }
+.detail-num { font-size: 22px; font-weight: 700; color: var(--text-primary); }
+.detail-meta { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
+.detail-badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.status-badge {
+  font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 8px;
+}
+.badge-ok      { background: #E1F5EE; color: #085041; }
+.badge-late    { background: #FCEBEB; color: #A32D2D; }
+.badge-neutral { background: var(--bg-secondary); color: var(--text-secondary); border: 0.5px solid var(--border-light); }
+
+@media (prefers-color-scheme: dark) {
+  .badge-ok   { background: #085041; color: #9FE1CB; }
+  .badge-late { background: #501313; color: #F09595; }
+}
+
+.item-kanban-card {
+  border: 0.5px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 12px; margin-bottom: 8px;
+}
+.ik-top { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.ik-desc { font-size: 13px; color: var(--text-primary); font-weight: 500; }
+.ik-sub  { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+
+.ik-steps {
+  display: flex; align-items: center; gap: 0;
+  overflow-x: auto; padding: 10px 0 4px; margin: 10px 0 8px;
+}
+.ik-step {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 5px; min-width: 64px; flex-shrink: 0;
+}
+.ik-step-dot {
+  width: 22px; height: 22px; border-radius: 50%;
+  border: 1.5px solid var(--border-medium);
+  background: var(--bg-secondary);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; color: var(--text-secondary); flex-shrink: 0;
+  transition: all 0.2s;
+}
+.ik-step-dot.done   { background: var(--accent); border-color: var(--accent); color: #fff; }
+.ik-step-dot.active { background: #EF9F27; border-color: #EF9F27; color: #fff; }
+.ik-step-name { font-size: 9px; color: var(--text-secondary); text-align: center; line-height: 1.3; padding: 0 2px; }
+.ik-connector { flex: 1; height: 1.5px; background: var(--border-light); align-self: center; min-width: 6px; }
+
+.ik-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.ik-status-label { font-size: 12px; color: var(--text-secondary); }
+.ik-status-label strong { color: var(--text-primary); }
+
+.btn-avancar {
+  padding: 5px 12px; border-radius: var(--radius-md);
+  border: 0.5px solid var(--border-medium);
+  background: var(--bg-primary); font-size: 12px;
+  cursor: pointer; color: var(--text-primary);
+  transition: all 0.15s; font-family: var(--font);
+  display: flex; align-items: center; gap: 5px;
+}
+.btn-avancar:hover { border-color: var(--accent); color: var(--accent); }
+.btn-concluido { font-size: 12px; color: var(--accent); font-weight: 600; }
+
+.section-subtitle {
+  font-size: 11px; font-weight: 600; color: var(--text-secondary);
+  text-transform: uppercase; letter-spacing: 0.6px;
+  margin-bottom: 10px;
+}
+
+/* ── Toast ── */
+.toast {
+  position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 999;
+  background: var(--text-primary); color: var(--bg-primary);
+  padding: 10px 16px; border-radius: var(--radius-md);
+  font-size: 13px; font-weight: 500;
+  opacity: 0; transform: translateY(8px);
+  transition: opacity 0.2s, transform 0.2s;
+  pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+
+/* ── Responsivo ── */
+@media (max-width: 600px) {
+  .topbar { padding: 0 1rem; }
+  .main { padding: 1rem; }
+  .form-row { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="topbar">
+    <div class="logo">
+      <div class="logo-mark">TH</div>
+      <div>
+        <div class="logo-name">Thaytec</div>
+        <div class="logo-sub">Controle de Produção</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-primary" onclick="openForm()">
+        <i class="ti ti-plus"></i> Nova Ordem
+      </button>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="view-tabs">
+      <button class="tab active" onclick="setView('kanban', this)">
+        <i class="ti ti-layout-kanban" style="font-size:13px;vertical-align:-2px;margin-right:4px"></i>Kanban
+      </button>
+      <button class="tab" onclick="setView('lista', this)">
+        <i class="ti ti-list" style="font-size:13px;vertical-align:-2px;margin-right:4px"></i>Lista de Pedidos
+      </button>
+    </div>
+
+    <div id="view-kanban">
+      <div class="board-scroll">
+        <div class="board" id="board"></div>
+      </div>
+    </div>
+
+    <div id="view-lista" style="display:none">
+      <div id="lista-container"></div>
+    </div>
+  </main>
+</div>
+
+<!-- Modal: Nova Ordem -->
+<div class="modal-bg" id="modal-form">
+  <div class="modal">
+    <button class="modal-close" onclick="closeForm()" title="Fechar">&times;</button>
+    <div class="modal-title">Nova Ordem de Produção</div>
+
+    <div class="form-section">
+      <div class="form-section-title">Cabeçalho do Pedido</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Número do Pedido *</label>
+          <input type="text" id="f-num" placeholder="Ex: PD-2024-001" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Prazo de Despacho *</label>
+          <input type="date" id="f-prazo" />
+        </div>
+      </div>
+      <div class="form-row full">
+        <div class="form-group">
+          <label class="form-label">Evento / Descrição do Pedido</label>
+          <input type="text" id="f-evento" placeholder="Ex: Uniforme Empresa ABC — Entrega Urgente" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Vendedor</label>
+          <input type="text" id="f-vendedor" placeholder="Nome do vendedor" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Cliente</label>
+          <input type="text" id="f-cliente" placeholder="Nome do cliente" />
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">Itens do Pedido</div>
+      <div id="itens-container"></div>
+      <button class="btn-add-item" onclick="addItemForm()">
+        <i class="ti ti-plus" style="font-size:14px"></i> Adicionar Item
+      </button>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn" onclick="closeForm()">Cancelar</button>
+      <button class="btn btn-primary" onclick="submitForm()">
+        <i class="ti ti-check" style="font-size:14px"></i> Criar Ordem
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Detalhe do Pedido -->
+<div class="modal-bg modal-detail" id="modal-detail">
+  <div class="modal">
+    <button class="modal-close" onclick="closeDetail()" title="Fechar">&times;</button>
+    <div id="detail-content"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+const COLUNAS = [
+  { id: 'aguardando_mp',   label: 'Aguardando MP' },
+  { id: 'mp_separada',     label: 'MP Separada' },
+  { id: 'em_producao',     label: 'Em Produção' },
+  { id: 'finalizado',      label: 'Finalizado' },
+  { id: 'embalando',       label: 'Embalando' },
+  { id: 'pronto_entrega',  label: 'Pronto p/ Entrega' },
+  { id: 'despachado',      label: 'Despachado' },
+];
+
+const SETORES = ['Costura', 'Laser', 'Serigrafia'];
+const GRAVACOES = {
+  Costura:    ['Bordado', 'Patch', 'Sublimação', 'Transfer'],
+  Laser:      ['Gravação Laser', 'Corte Laser', 'Marcação Laser'],
+  Serigrafia: ['Silk Screen', 'Resina', 'Serigrafia', 'Transfer UV', 'DTF'],
+};
+
+const STORAGE_KEY = 'thaytec_pedidos';
+
+function loadPedidos() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) return JSON.parse(saved);
+  } catch(e) {}
+  return [
+    {
+      id: 1, num: 'PD-2024-001', prazo: '2024-12-28',
+      evento: 'Uniforme Empresa ABC', vendedor: 'Carlos', cliente: 'ABC Ltda',
+      itens: [
+        { id: 1, desc: 'Camiseta polo P/M/G — 50 unid.', setor: 'Costura', gravacao: 'Bordado', status: 'em_producao' },
+        { id: 2, desc: 'Caneca cerâmica — 30 unid.', setor: 'Laser', gravacao: 'Gravação Laser', status: 'mp_separada' },
+      ]
+    },
+    {
+      id: 2, num: 'PD-2024-002', prazo: '2024-12-30',
+      evento: 'Brinde de Natal XYZ', vendedor: 'Ana', cliente: 'XYZ Corp',
+      itens: [
+        { id: 1, desc: 'Camiseta algodão — 100 unid.', setor: 'Serigrafia', gravacao: 'Silk Screen', status: 'aguardando_mp' },
+        { id: 2, desc: 'Boné bordado — 100 unid.', setor: 'Costura', gravacao: 'Bordado', status: 'aguardando_mp' },
+        { id: 3, desc: 'Tag plástica personalizada — 100 unid.', setor: 'Laser', gravacao: 'Corte Laser', status: 'em_producao' },
+      ]
+    },
+    {
+      id: 3, num: 'PD-2024-003', prazo: '2024-12-20',
+      evento: 'Evento Formatura', vendedor: 'Maria', cliente: 'Colégio Beta',
+      itens: [
+        { id: 1, desc: 'Camiseta formatura — 80 unid.', setor: 'Serigrafia', gravacao: 'Serigrafia', status: 'finalizado' },
+      ]
+    },
+  ];
+}
+
+function savePedidos() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(pedidos)); } catch(e) {}
+}
+
+let pedidos = loadPedidos();
+let nextId = pedidos.length ? Math.max(...pedidos.map(p => p.id)) + 1 : 1;
+let itemFormIdx = 0;
+
+/* ── Helpers ── */
+function setorClass(s) {
+  if (s === 'Costura') return 's-costura';
+  if (s === 'Laser')   return 's-laser';
+  return 's-serigrafia';
+}
+
+function stepIdx(status) { return COLUNAS.findIndex(c => c.id === status); }
+function stepLabel(id)   { return COLUNAS.find(c => c.id === id)?.label || id; }
+
+function calcProgress(itens) {
+  const total = itens.reduce((acc, i) => acc + stepIdx(i.status), 0);
+  return Math.round(total / (itens.length * (COLUNAS.length - 1)) * 100);
+}
+
+function pedidoColuna(itens) {
+  return COLUNAS[Math.min(...itens.map(i => stepIdx(i.status)))].id;
+}
+
+function formatDate(d) {
+  if (!d) return '—';
+  const [y, m, day] = d.split('-');
+  return `${day}/${m}/${y}`;
+}
+
+function isOverdue(prazo) {
+  return prazo && new Date(prazo) < new Date(new Date().toDateString());
+}
+function isToday(prazo) {
+  return prazo && new Date(prazo).toDateString() === new Date().toDateString();
+}
+
+function cardClass(prazo) {
+  if (isOverdue(prazo)) return ' overdue';
+  if (isToday(prazo))   return ' today';
+  return '';
+}
+
+function dotColor(prazo) {
+  if (isOverdue(prazo)) return '#E24B4A';
+  if (isToday(prazo))   return '#EF9F27';
+  return '#1D9E75';
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+/* ── Views ── */
+function setView(v, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('view-kanban').style.display = v === 'kanban' ? '' : 'none';
+  document.getElementById('view-lista').style.display  = v === 'lista'  ? '' : 'none';
+  if (v === 'lista') renderLista();
+}
+
+/* ── Kanban ── */
+function renderBoard() {
+  const board = document.getElementById('board');
+  const buckets = {};
+  COLUNAS.forEach(c => buckets[c.id] = []);
+  pedidos.forEach(p => buckets[pedidoColuna(p.itens)].push(p));
+
+  board.innerHTML = COLUNAS.map(col => {
+    const cards = buckets[col.id];
+    const cardsHtml = cards.length === 0
+      ? '<div class="empty-col"><i class="ti ti-inbox" style="font-size:20px;display:block;margin:0 auto 4px"></i>Nenhum pedido</div>'
+      : cards.map(p => {
+          const prog = calcProgress(p.itens);
+          const setoresUsados = [...new Set(p.itens.map(i => i.setor))];
+          return `<div class="card${cardClass(p.prazo)}" onclick="openDetail(${p.id})">
+            <div class="card-top">
+              <div style="min-width:0">
+                <div class="card-num">${escHtml(p.num)}</div>
+                <div class="card-event">${escHtml(p.evento || p.cliente)}</div>
+              </div>
+              <div class="urgency-dot" style="background:${dotColor(p.prazo)}"></div>
+            </div>
+            <div class="card-prazo">
+              <i class="ti ti-calendar" style="font-size:11px"></i>
+              ${formatDate(p.prazo)}
+            </div>
+            <div class="card-tags">
+              ${setoresUsados.map(s => `<span class="setor-badge ${setorClass(s)}">${s}</span>`).join('')}
+              <span style="font-size:10px;color:var(--text-secondary)">${p.itens.length} iten${p.itens.length > 1 ? 's' : ''}</span>
+            </div>
+            <div class="card-progress">
+              <div class="card-progress-bar" style="width:${prog}%"></div>
+            </div>
+          </div>`;
+        }).join('');
+
+    return `<div class="col">
+      <div class="col-header">
+        <span class="col-title">${col.label}</span>
+        <span class="col-count">${cards.length}</span>
+      </div>
+      <div class="col-body">${cardsHtml}</div>
+    </div>`;
+  }).join('');
+}
+
+/* ── Lista ── */
+function renderLista() {
+  const el = document.getElementById('lista-container');
+  if (pedidos.length === 0) {
+    el.innerHTML = '<div style="text-align:center;padding:3rem;color:var(--text-secondary)"><i class="ti ti-inbox" style="font-size:40px;display:block;margin:0 auto 8px"></i>Nenhum pedido cadastrado</div>';
+    return;
+  }
+  el.innerHTML = pedidos.map(p => {
+    const prog = calcProgress(p.itens);
+    return `<div class="lista-card${cardClass(p.prazo)}" onclick="openDetail(${p.id})">
+      <div style="min-width:0">
+        <div style="font-size:14px;font-weight:600">${escHtml(p.num)} — ${escHtml(p.evento || p.cliente)}</div>
+        <div style="font-size:12px;color:var(--text-secondary);margin-top:3px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <span><i class="ti ti-user" style="font-size:11px;vertical-align:-1px"></i> ${escHtml(p.cliente)}</span>
+          <span><i class="ti ti-calendar" style="font-size:11px;vertical-align:-1px"></i> ${formatDate(p.prazo)}</span>
+          <span><i class="ti ti-package" style="font-size:11px;vertical-align:-1px"></i> ${p.itens.length} iten${p.itens.length > 1 ? 's' : ''}</span>
+          ${isOverdue(p.prazo) ? '<span style="color:#E24B4A;font-weight:600">Atrasado</span>' : ''}
+        </div>
+      </div>
+      <div style="text-align:right;flex-shrink:0">
+        <div style="font-size:15px;font-weight:700;color:${prog === 100 ? 'var(--accent)' : 'var(--text-primary)'}">${prog}%</div>
+        <div style="font-size:11px;color:var(--text-secondary)">progresso</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ── Detalhe ── */
+function openDetail(id) {
+  const p = pedidos.find(x => x.id === id);
+  if (!p) return;
+
+  const itensHtml = p.itens.map((item, idx) => {
+    const cur = stepIdx(item.status);
+
+    const stepsHtml = COLUNAS.map((col, i) => {
+      const done   = i < cur;
+      const active = i === cur;
+      const cls    = done ? 'done' : active ? 'active' : '';
+      const icon   = done ? '<i class="ti ti-check" style="font-size:10px"></i>' : (active ? '●' : '');
+      const conn   = i < COLUNAS.length - 1 ? '<div class="ik-connector"></div>' : '';
+      return `<div class="ik-step">
+        <div class="ik-step-dot ${cls}">${icon}</div>
+        <div class="ik-step-name">${col.label}</div>
+      </div>${conn}`;
+    }).join('');
+
+    const nextStatus = cur < COLUNAS.length - 1 ? COLUNAS[cur + 1].id : null;
+    const prevStatus = cur > 0 ? COLUNAS[cur - 1].id : null;
+
+    return `<div class="item-kanban-card">
+      <div class="ik-top">
+        <span class="setor-badge ${setorClass(item.setor)}">${item.setor}</span>
+        <span style="font-size:12px;font-weight:600;color:var(--text-secondary)">Item ${idx + 1}</span>
+      </div>
+      <div class="ik-desc">${escHtml(item.desc)}</div>
+      <div class="ik-sub">Gravação: ${escHtml(item.gravacao)}</div>
+      <div class="ik-steps">${stepsHtml}</div>
+      <div class="ik-footer">
+        <span class="ik-status-label">Status: <strong>${stepLabel(item.status)}</strong></span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          ${prevStatus ? `<button class="btn-avancar" onclick="moverItem(${p.id},${item.id},'${prevStatus}')"><i class="ti ti-arrow-left" style="font-size:12px"></i> Voltar</button>` : ''}
+          ${nextStatus
+            ? `<button class="btn-avancar" style="border-color:var(--accent);color:var(--accent)" onclick="moverItem(${p.id},${item.id},'${nextStatus}')">Avançar <i class="ti ti-arrow-right" style="font-size:12px"></i></button>`
+            : '<span class="btn-concluido"><i class="ti ti-check" style="font-size:12px;vertical-align:-1px"></i> Concluído</span>'
+          }
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  const prog = calcProgress(p.itens);
+  const od   = isOverdue(p.prazo);
+  const td   = isToday(p.prazo);
+
+  document.getElementById('detail-content').innerHTML = `
+    <div class="detail-header">
+      <div class="detail-num">${escHtml(p.num)}</div>
+      <div class="detail-meta">
+        ${escHtml(p.evento || '—')} &nbsp;·&nbsp;
+        <i class="ti ti-building" style="font-size:12px;vertical-align:-1px"></i> ${escHtml(p.cliente)} &nbsp;·&nbsp;
+        <i class="ti ti-user" style="font-size:12px;vertical-align:-1px"></i> ${escHtml(p.vendedor || '—')}
+      </div>
+      <div class="detail-badges">
+        <span class="status-badge ${od ? 'badge-late' : 'badge-ok'}">${od ? 'Atrasado' : td ? 'Vence hoje' : 'No prazo'}</span>
+        <span class="status-badge badge-neutral"><i class="ti ti-calendar" style="font-size:11px;vertical-align:-1px"></i> Despacho: ${formatDate(p.prazo)}</span>
+        <span class="status-badge badge-neutral">${prog}% concluído</span>
+      </div>
+    </div>
+    <div class="section-subtitle">Itens e Progresso de Produção</div>
+    ${itensHtml}
+    <div style="margin-top:1rem;padding-top:1rem;border-top:0.5px solid var(--border-light);display:flex;justify-content:flex-end">
+      <button class="btn" style="color:#E24B4A;border-color:#E24B4A" onclick="deletarPedido(${p.id})">
+        <i class="ti ti-trash" style="font-size:14px"></i> Excluir Pedido
+      </button>
+    </div>
+  `;
+  document.getElementById('modal-detail').classList.add('open');
+}
+
+function moverItem(pedidoId, itemId, novoStatus) {
+  const p    = pedidos.find(x => x.id === pedidoId);
+  const item = p.itens.find(i => i.id === itemId);
+  item.status = novoStatus;
+  savePedidos();
+  renderBoard();
+  openDetail(pedidoId);
+  toast(`Item movido para "${stepLabel(novoStatus)}"`);
+}
+
+function deletarPedido(id) {
+  if (!confirm('Tem certeza que deseja excluir este pedido?')) return;
+  pedidos = pedidos.filter(p => p.id !== id);
+  savePedidos();
+  closeDetail();
+  renderBoard();
+  renderLista();
+  toast('Pedido excluído');
+}
+
+function closeDetail() {
+  document.getElementById('modal-detail').classList.remove('open');
+}
+
+/* ── Formulário ── */
+function addItemForm() {
+  itemFormIdx++;
+  const idx  = itemFormIdx;
+  const wrap = document.getElementById('itens-container');
+  const num  = wrap.children.length + 1;
+  const div  = document.createElement('div');
+  div.className = 'item-row';
+  div.id = `item-row-${idx}`;
+  div.innerHTML = `
+    <div class="item-row-header">
+      <span class="item-num">Item ${num}</span>
+      <button class="btn-rm" onclick="removeItem(${idx})" title="Remover item">×</button>
+    </div>
+    <div class="form-row full" style="margin-bottom:8px">
+      <div class="form-group">
+        <label class="form-label">Descrição do Item *</label>
+        <textarea id="item-desc-${idx}" placeholder="Ex: Camiseta polo branca G/GG — 30 unid." rows="2"></textarea>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Setor *</label>
+        <select id="item-setor-${idx}" onchange="updateGravacoes(${idx})">
+          <option value="">Selecione...</option>
+          ${SETORES.map(s => `<option>${s}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Forma de Gravação *</label>
+        <select id="item-grav-${idx}"><option value="">Selecione o setor primeiro</option></select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Quantidade</label>
+        <input type="number" id="item-qtd-${idx}" placeholder="0" min="1" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Observações</label>
+        <input type="text" id="item-obs-${idx}" placeholder="Cor, tamanho, referência..." />
+      </div>
+    </div>
+  `;
+  wrap.appendChild(div);
+}
+
+function removeItem(idx) {
+  document.getElementById(`item-row-${idx}`)?.remove();
+  document.querySelectorAll('.item-num').forEach((el, i) => el.textContent = `Item ${i + 1}`);
+}
+
+function updateGravacoes(idx) {
+  const setor = document.getElementById(`item-setor-${idx}`).value;
+  const sel   = document.getElementById(`item-grav-${idx}`);
+  sel.innerHTML = setor
+    ? GRAVACOES[setor].map(g => `<option>${g}</option>`).join('')
+    : '<option value="">Selecione o setor primeiro</option>';
+}
+
+function openForm() {
+  itemFormIdx = 0;
+  document.getElementById('itens-container').innerHTML = '';
+  ['f-num', 'f-prazo', 'f-evento', 'f-vendedor', 'f-cliente'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  addItemForm();
+  document.getElementById('modal-form').classList.add('open');
+}
+
+function closeForm() {
+  document.getElementById('modal-form').classList.remove('open');
+}
+
+function submitForm() {
+  const num   = document.getElementById('f-num').value.trim();
+  const prazo = document.getElementById('f-prazo').value;
+  if (!num || !prazo) { alert('Preencha o Número do Pedido e o Prazo de Despacho.'); return; }
+
+  const rows = document.querySelectorAll('.item-row');
+  if (!rows.length) { alert('Adicione ao menos um item.'); return; }
+
+  const itens = [];
+  let valid = true;
+  rows.forEach((row, i) => {
+    const idx  = row.id.replace('item-row-', '');
+    const desc = document.getElementById(`item-desc-${idx}`)?.value.trim();
+    const setor= document.getElementById(`item-setor-${idx}`)?.value;
+    const grav = document.getElementById(`item-grav-${idx}`)?.value;
+    if (!desc || !setor || !grav) { valid = false; return; }
+    itens.push({ id: i + 1, desc, setor, gravacao: grav, status: 'aguardando_mp' });
+  });
+
+  if (!valid) { alert('Preencha descrição, setor e gravação de todos os itens.'); return; }
+
+  pedidos.push({
+    id: nextId++,
+    num, prazo,
+    evento:   document.getElementById('f-evento').value.trim(),
+    vendedor: document.getElementById('f-vendedor').value.trim(),
+    cliente:  document.getElementById('f-cliente').value.trim() || '—',
+    itens,
+  });
+
+  savePedidos();
+  closeForm();
+  renderBoard();
+  toast(`Pedido ${num} criado com sucesso!`);
+}
+
+/* ── Segurança ── */
+function escHtml(str) {
+  return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* ── Fechar modais com ESC ou clique no fundo ── */
+document.querySelectorAll('.modal-bg').forEach(bg => {
+  bg.addEventListener('click', e => {
+    if (e.target === bg) {
+      bg.classList.remove('open');
+    }
+  });
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modal-bg.open').forEach(m => m.classList.remove('open'));
+  }
+});
+
+/* ── Init ── */
+renderBoard();
+</script>
+</body>
+</html>
